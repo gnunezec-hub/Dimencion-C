@@ -1,0 +1,23 @@
+name: Build Dimension C
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure (Intel x86_64, macOS 10.15)
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Package
+        run: |
+          VST3=$(find build -name "Dimension C.vst3" -type d | head -n1)
+          codesign --force --deep -s - "$VST3"
+          cd "$(dirname "$VST3")"
+          zip -r "$GITHUB_WORKSPACE/DimensionC-VST3-mac.zip" "Dimension C.vst3"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DimensionC-VST3-mac
+          path: DimensionC-VST3-mac.zip
